@@ -3,7 +3,7 @@
   "version": "0.1.8",
   "private": true,
   "description": "LumiRec · 多平台直播自动录制与上传系统",
-  "license": "GPL-3.0-only",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "dev": "concurrently -n server,client -c green,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
     "dev:server": "npm run dev -w server",
