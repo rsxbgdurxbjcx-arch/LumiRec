@@ -1,0 +1,17 @@
+node_modules/
+dist/
+server/dist/
+client/dist/
+
+.env
+.env.*
+!.env.example
+
+.aicode/
+data/
+recordings/
+logs/
+config/
+*.db
+*.log
+.DS_Store

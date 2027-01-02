@@ -1,0 +1,125 @@
+# syntax=docker/dockerfile:1.6
+# LumiRec Linux - hardened runtime image
+#
+# 该文件只做构建层安全加固，不修改业务源码：
+# - 构建完成后裁掉 devDependencies，运行镜像不包含 TypeScript/Vite 等构建工具
+# - 删除 sourcemap、.d.ts、测试目录和 node_modules 文档，减少可分析信息
+# - 去掉运行镜像中的 npm/npx/corepack 与 Node 头文件
+# - strip 原生 .node 模块的调试符号
+# - 增加 OCI labels 与 HEALTHCHECK
+#
+# 普通防逆向无法阻止有能力的攻击者；此方案的目标是减少无意泄露、
+# 缩小攻击面并让镜像可追溯，不包含反调试/反沙箱/逻辑炸弹。
+
+FROM node:20.19-alpine AS build
+WORKDIR /build
+
+RUN apk add --no-cache python3 make g++ ca-certificates
+
+COPY package.json package-lock.json ./
+COPY server/package.json ./server/
+COPY client/package.json ./client/
+
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund
+
+COPY server/tsconfig.json ./server/
+COPY server/src ./server/src
+COPY client ./client
+COPY scripts/minify-server.mjs ./scripts/minify-server.mjs
+
+# 构建后立即移除 devDependencies，运行镜像只复制生产依赖
+RUN npm run build -w server \
+    && npm run build -w client \
+    && node scripts/minify-server.mjs \
+    && npm prune --omit=dev --no-audit --no-fund \
+    && npm cache clean --force
+
+# ---- Runtime ----
+FROM node:20.19-alpine
+
+COPY --from=aiogram/telegram-bot-api:10.2 /usr/local/bin/telegram-bot-api /usr/local/bin/telegram-bot-api
+
+ARG BUILD_DATE=unknown
+ARG BUILD_REVISION=unknown
+LABEL org.opencontainers.image.title="LumiRec Linux" \
+      org.opencontainers.image.description="LumiRec live recording and upload service (hardened build)" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.revision="${BUILD_REVISION}" \
+      org.opencontainers.image.licenses="Open Source"
+
+ENV NODE_ENV=production \
+    PORT=6565 \
+    HOST=0.0.0.0 \
+    LUMIREC_ROOT=/app \
+    LUMIREC_DATA_DIR=/data \
+    LUMIREC_RECORDINGS_DIR=/recordings \
+    LUMIREC_LOGS_DIR=/logs \
+    LUMIREC_CLIENT_DIST=/app/client/dist \
+    RCLONE_CONFIG=/config/rclone/rclone.conf \
+    TELEGRAM_BOT_API_PATH=/usr/local/bin/telegram-bot-api \
+    HOME=/home/node
+
+WORKDIR /app
+
+# 运行时依赖；curl 保留用于容器内 verify.sh / healthcheck
+RUN apk add --no-cache ca-certificates curl tini ffmpeg openssl zlib libstdc++ su-exec tzdata font-noto-cjk \
+    && mkdir -p /data /recordings /logs /config/rclone /data/scripts /home/node/.config/rclone
+
+# 内置 rclone（固定版本并校验官方 SHA256）
+ARG RCLONE_VERSION=1.75.1
+RUN set -eux; \
+    apk add --no-cache unzip; \
+    ARCH="$(apk --print-arch)"; \
+    case "$ARCH" in \
+      x86_64) RCLONE_ARCH=amd64 ;; \
+      aarch64) RCLONE_ARCH=arm64 ;; \
+      *) echo "不支持的架构: $ARCH(仅支持 amd64/arm64)"; exit 1 ;; \
+    esac; \
+    cd /tmp; \
+    curl -fsSL --retry 3 -O "https://downloads.rclone.org/v${RCLONE_VERSION}/rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH}.zip"; \
+    curl -fsSL --retry 3 -o SHA256SUMS "https://downloads.rclone.org/v${RCLONE_VERSION}/SHA256SUMS"; \
+    grep -E "  rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH}\\.zip$" SHA256SUMS | sha256sum -c -; \
+    unzip -q "rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH}.zip"; \
+    install -m 0755 "rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH}/rclone" /usr/bin/rclone; \
+    rm -rf /tmp/rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH} /tmp/rclone-v${RCLONE_VERSION}-linux-${RCLONE_ARCH}.zip /tmp/SHA256SUMS; \
+    rclone version | head -n1
+
+# 只复制构建产物和生产依赖
+COPY --from=build /build/package.json /app/package.json
+COPY --from=build /build/node_modules /app/node_modules
+COPY --from=build /build/server/dist /app/server/dist
+COPY --from=build /build/client/dist /app/client/dist
+COPY --from=build /build/server/package.json /app/server/package.json
+
+COPY scripts/entrypoint.sh /entrypoint.sh
+COPY scripts/verify.sh /app/verify.sh
+COPY scripts/cleanup-disk.sh /app/cleanup-disk.sh
+
+# 构建期清理：strip 原生模块、删除 sourcemap/类型声明/测试/文档，
+# 移除运行镜像不需要的 npm 工具链和 Node 头文件。
+RUN apk add --no-cache --virtual .harden binutils \
+    && find /app -type f -name '*.node' -exec strip --strip-unneeded {} \; \
+    && find /app -type f \( -name '*.map' -o -name '*.d.ts' \) -delete \
+    && find /app/node_modules -type d \( -name test -o -name tests -o -name __tests__ \) -prune -exec rm -rf {} \; \
+    && find /app/node_modules -type f \( -iname 'README*' -o -iname 'CHANGELOG*' -o -iname 'HISTORY*' \) -delete \
+    && rm -rf /app/node_modules/.cache \
+       /usr/local/lib/node_modules/npm \
+       /usr/local/bin/npm \
+       /usr/local/bin/npx \
+       /usr/local/bin/corepack \
+       /usr/local/bin/yarn \
+       /usr/local/include/node \
+    && apk del .harden \
+    && chmod +x /entrypoint.sh /app/verify.sh \
+    && if [ ! -d /app/server/node_modules ]; then ln -s ../node_modules /app/server/node_modules; fi \
+    && chown -R node:node /app /data /recordings /logs /config /home/node
+
+VOLUME ["/data", "/recordings", "/logs", "/config"]
+EXPOSE 6565
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:6565/api/health || exit 1
+
+ENTRYPOINT ["/sbin/tini", "--", "/entrypoint.sh"]
+CMD ["node", "/app/server/dist/index.js"]

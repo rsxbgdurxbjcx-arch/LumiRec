@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="500"
+     height="150"
+     viewBox="0 0 500 150">
+  <defs>
+    <linearGradient id="lumiGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff758c"/>
+      <stop offset="50%" stop-color="#b883ff"/>
+      <stop offset="100%" stop-color="#6ee7b7"/>
+    </linearGradient>
+
+    <linearGradient id="recGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff775f"/>
+      <stop offset="55%" stop-color="#ff9d5c"/>
+      <stop offset="100%" stop-color="#ffd166"/>
+    </linearGradient>
+
+  </defs>
+  <style>@font-face{font-family:'LumiRec';src:url(data:font/woff2;base64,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) format('woff2');font-weight:400;font-style:normal;font-display:block;}</style>
+
+  <text x="52.5" y="103" fill="url(#lumiGrad)"
+        font-family="LumiRec, Trebuchet MS, Arial, sans-serif"
+        font-size="88" font-weight="400" font-style="normal"
+        letter-spacing="-2">Lumi</text>
+
+  <text x="262.26" y="103"
+        font-family="LumiRec, Trebuchet MS, Arial, sans-serif"
+        font-size="88" font-weight="400" font-style="normal"
+        letter-spacing="-2" fill="url(#recGrad)">Rec</text>
+
+</svg>
