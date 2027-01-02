@@ -434,14 +434,22 @@ async function load(silent = false): Promise<void> {
   return loadPromise;
 }
 
+let logRequestSeq = 0;
+
 async function openLog(j: PostProcessJob) {
-  logJob.value = j;
-  if (j.log) return;
+  const seq = ++logRequestSeq;
+  if (j.log) {
+    logJob.value = j;
+    return;
+  }
   try {
+    // 列表接口不携带日志：先取详情再打开弹窗，避免先闪现“空”
     const full = await api.getJob(j.id);
-    if (logJob.value?.id === j.id) logJob.value = full;
-  } catch {
-    // 列表接口不再携带日志；详情失败时保留空日志状态
+    if (seq !== logRequestSeq) return;
+    logJob.value = full;
+  } catch (e) {
+    if (seq !== logRequestSeq) return;
+    toast.error(e instanceof Error ? e.message : String(e));
   }
 }
 
