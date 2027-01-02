@@ -1053,7 +1053,7 @@ export function generateTags(opts: {
       platformTag = '#soop';
       break;
     case 'pandalive':
-      platformTag = '#pandalive';
+      platformTag = '#pandatv';
       break;
     case 'stripchat':
       platformTag = '#stripchat';

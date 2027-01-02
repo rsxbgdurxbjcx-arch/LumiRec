@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { PATHS, loadSettings } from '../config.js';
@@ -219,8 +220,9 @@ const SNAPSHOT_TIMEOUT_MS = 6000;
 
 function captureFrame(
   ffmpeg: string,
-  streamUrl: string,
+  input: string,
   extraInputArgs: string[] = [],
+  options: { localFile?: boolean } = {},
 ): Promise<Buffer> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -228,10 +230,10 @@ function captureFrame(
       '-y',
       '-hide_banner',
       '-loglevel', 'error',
-      '-rw_timeout', '4000000',
+      ...(options.localFile ? [] : ['-rw_timeout', '4000000']),
       // 平台 CDN 特征头(如 B 站 pt=html5 流需 Referer/UA, 否则部分节点 403)
       ...extraInputArgs,
-      '-i', streamUrl,
+      '-i', input,
       '-frames:v', '1',
       '-vf', 'scale=480:-2',
       '-f', 'image2pipe',
@@ -261,6 +263,35 @@ function captureFrame(
   });
 }
 
+/** Stripchat 快照：从录制中的 fMP4 分片取最新一帧（优先最新分片，写入中读坏则回退上一片） */
+async function captureStripchatSnapshot(
+  streamerId: string,
+  ffmpeg: string,
+): Promise<Buffer> {
+  const inputs = recorderService.getStripchatSnapshotInputs(streamerId);
+  if (!inputs) return Buffer.alloc(0);
+  const initBuf = await fs.promises.readFile(inputs.initPath).catch(() => null);
+  if (!initBuf || initBuf.length === 0) return Buffer.alloc(0);
+  for (const segmentPath of [...inputs.segmentPaths].reverse()) {
+    const segBuf = await fs.promises.readFile(segmentPath).catch(() => null);
+    if (!segBuf || segBuf.length === 0) continue;
+    const tmpFile = path.join(
+      os.tmpdir(),
+      `lumirec-sc-snap-${streamerId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp4`,
+    );
+    try {
+      await fs.promises.writeFile(tmpFile, Buffer.concat([initBuf, segBuf]));
+      const buf = await captureFrame(ffmpeg, tmpFile, [], { localFile: true });
+      if (buf.length > 0) return buf;
+    } catch {
+      // 尝试上一片
+    } finally {
+      await fs.promises.rm(tmpFile, { force: true }).catch(() => {});
+    }
+  }
+  return Buffer.alloc(0);
+}
+
 streamersRouter.get('/:id/snapshot', async (req, res) => {
   const id = req.params.id;
   const streamer = streamerRepo.get(id);
@@ -270,8 +301,9 @@ streamersRouter.get('/:id/snapshot', async (req, res) => {
     res.status(409).json({ ok: false, error: 'Chaturbate 使用平台官方缩略图' } satisfies ApiResponse);
     return;
   }
-  const streamUrl = recorderService.getStreamUrl(id);
-  if (!streamUrl) {
+  const isStripchat = streamer?.platform === 'stripchat';
+  const streamUrl = isStripchat ? '' : (recorderService.getStreamUrl(id) || '');
+  if (!isStripchat && !streamUrl) {
     res.status(404).json({ ok: false, error: '当前无可用直播流' } satisfies ApiResponse);
     return;
   }
@@ -291,6 +323,9 @@ streamersRouter.get('/:id/snapshot', async (req, res) => {
     // 先同步登记 promise, 再在内部异步准备参数:避免 ffmpeg 参数准备期间的
     // await 让并发请求各建一个抓帧任务
     task = (async () => {
+      if (isStripchat) {
+        return captureStripchatSnapshot(id, settings.ffmpegPath);
+      }
       const inputArgs = buildPlatformHeaderArgs(
         streamer?.platform,
         streamer?.platform === 'bilibili' || streamer?.platform === 'pandalive'
@@ -319,8 +354,10 @@ streamersRouter.get('/:id/snapshot', async (req, res) => {
       res.set('Cache-Control', 'no-store');
       res.send(cached.buf);
     } else {
-      let host = '';
-      try { host = new URL(streamUrl).host; } catch { /* ignore */ }
+      let host = isStripchat ? 'stripchat-fmp4' : '';
+      try {
+        if (!isStripchat) host = new URL(streamUrl).host;
+      } catch { /* ignore */ }
       console.warn(`[snapshot] 快照捕获失败 streamer=${id} host=${host}`);
       res.status(502).json({ ok: false, error: '快照捕获失败' } satisfies ApiResponse);
     }

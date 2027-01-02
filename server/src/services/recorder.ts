@@ -142,6 +142,40 @@ export class RecorderService {
     return this.onlineStreamUrls.get(streamerId) || null;
   }
 
+  /**
+   * 该平台直播画面快照输入：录制中的最后几个 fMP4 分片 + init。
+   * 该平台流地址带 DRM 参数，ffmpeg 不能直接拉流抓帧；
+   * 改为从已下载解密分片取帧，不消耗一次性取流 token。
+   */
+  getStripchatSnapshotInputs(streamerId: string): {
+    initPath: string;
+    segmentPaths: string[];
+  } | null {
+    const session = this.stripchatSessions.get(streamerId);
+    if (!session?.segmentDir) return null;
+    const initPath = path.join(session.segmentDir, 'init.mp4');
+    try {
+      if (!fs.existsSync(initPath) || fs.statSync(initPath).size === 0) return null;
+      const segmentPaths = fs
+        .readdirSync(session.segmentDir)
+        .filter((f) => /^\d+\.m4s$/.test(f))
+        .sort((a, b) => Number(a.slice(0, -4)) - Number(b.slice(0, -4)))
+        .slice(-2)
+        .map((f) => path.join(session.segmentDir, f))
+        .filter((p) => {
+          try {
+            return fs.statSync(p).size > 0;
+          } catch {
+            return false;
+          }
+        });
+      if (segmentPaths.length === 0) return null;
+      return { initPath, segmentPaths };
+    } catch {
+      return null;
+    }
+  }
+
   listActive() {
     const ffmpeg = Array.from(this.active.values()).map((a) => ({
       streamerId: a.streamerId,

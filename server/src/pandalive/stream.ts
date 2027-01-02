@@ -120,7 +120,12 @@ export async function getInfo(
   const living = !!media && (media.isLive !== false);
   // 字段名与 参考实现 一致: bjInfo.id / bjInfo.nick
   const owner = String(member.bjInfo?.nick || member.bjInfo?.id || userId);
-  const avatar = String(member.bjInfo?.profileImage || "");
+  const avatar = String(
+    member.bjInfo?.thumbUrl ||
+      member.bjInfo?.profileImage ||
+      member.media?.userImg ||
+      "",
+  ).replace(/^\/\//, "https://");
   const title = String(media?.title || "");
 
   return {

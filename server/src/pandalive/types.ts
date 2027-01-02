@@ -24,12 +24,15 @@ export interface PandaliveMemberInfo {
   bjInfo?: {
     id?: string;
     nick?: string;
+    /** 平台实际头像字段（member/bj 响应中的主播头像 URL） */
+    thumbUrl?: string;
     profileImage?: string;
     userId?: string;
   };
   /** media 存在表示在直播 */
   media?: {
     title?: string;
+    userImg?: string;
     isLive?: boolean;
     isPassword?: boolean;
     isAdult?: boolean;

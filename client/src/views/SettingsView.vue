@@ -345,6 +345,10 @@ onUnmounted(() => {
 
       <div class="cookie-item">
         <div class="cookie-title">PandaLive</div>
+        <div class="field">
+          <label class="label">{{ t('settings.pandaliveCookieHint') }}</label>
+          <textarea v-model="form.cookiePandalive" class="textarea" style="min-height:80px" :placeholder="t('settings.pandaliveCookiePlaceholder')" spellcheck="false" />
+        </div>
         <div class="grid-2">
           <div class="field">
             <label class="label">{{ t('settings.pandaliveUsername') }}</label>
@@ -360,10 +364,6 @@ onUnmounted(() => {
             <label class="label">{{ t('settings.pandalivePassword') }}</label>
             <input v-model="form.pandalivePassword" class="input" type="password" :placeholder="t('settings.pandalivePasswordPlaceholder')" autocomplete="off" @change="onPandaliveCredentialChange" />
           </div>
-        </div>
-        <div class="field">
-          <label class="label">{{ t('settings.pandaliveCookieHint') }}</label>
-          <textarea v-model="form.cookiePandalive" class="textarea" style="min-height:80px" :placeholder="t('settings.pandaliveCookiePlaceholder')" spellcheck="false" />
         </div>
       </div>
 

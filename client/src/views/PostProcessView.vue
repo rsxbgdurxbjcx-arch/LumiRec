@@ -152,7 +152,7 @@ async function loadRcloneStatus(force = false) {
   }
 }
 
-/** 连接状态仅展示真实结果:已连接 / 未连接(检测在后台静默进行,不展示过程状态) */
+/** 登录状态仅展示真实结果:已登录 / 未登录(检测在后台静默进行,不展示过程状态) */
 const rcloneStatusText = computed(() => {
   return rcloneStatus.value?.connected ? t('postprocess.connected') : t('postprocess.disconnected');
 });
@@ -738,7 +738,7 @@ onUnmounted(() => {
     <div class="card stack rclone-card" style="margin-top:12px">
       <div class="item-title">PikPak</div>
 
-      <!-- 连接状态 -->
+      <!-- 登录状态 -->
       <div class="rclone-status-box">
         <div class="rclone-status-line">
           <div class="row" style="gap:8px">
@@ -857,8 +857,8 @@ onUnmounted(() => {
             <div class="item-sub job-time">
               <span class="item-meta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path class="ico-hand" d="M12 7.3V12l3.3 1.95"/></svg>{{ formatTime(j.createdAt) }}</span><template v-if="j.uploadTool"> · <ToolWordmark :text="toolLabel(j)" /></template>
             </div>
-            <!-- 日志入口暂不在前端展示（保留弹窗与复制逻辑） -->
-            <div class="job-log-row" v-show="false">
+            <!-- 日志入口 -->
+            <div class="job-log-row">
               <button type="button" class="log-link" :aria-label="t('postprocess.viewLog')" @click="openLog(j)">
                 <svg class="status-wordmark log-wordmark" viewBox="28 -4 84.5 31" role="img" :aria-label="t('postprocess.log')"><text x="112" y="20" text-anchor="end">{{ t('postprocess.log') }}</text></svg>
               </button>

@@ -1328,6 +1328,7 @@ export class MonitorService {
     const parser = new PandaliveParser({ cookie: cookie || undefined });
 
     let userId: string | null = streamer.userId;
+    let avatar = streamer.avatar || '';
     if (!userId) {
       try {
         const info = await parser.resolveFromProfileUrl(
@@ -1336,6 +1337,7 @@ export class MonitorService {
         );
         userId = info.userId;
         if (info.userId) streamer.userId = info.userId;
+        if (info.avatar) avatar = info.avatar;
       } catch (e) {
         console.warn(
           `[monitor] pandalive resolve failed for ${streamer.name}:`,
@@ -1362,6 +1364,7 @@ export class MonitorService {
       const info = await getPandaliveInfo(userId, { cookie: cookie || undefined });
       living = info.living;
       if (info.title) title = info.title;
+      if (info.avatar) avatar = info.avatar;
       if (living) {
         console.log(`[monitor] pandalive detect: ${streamer.name} is LIVE userId=${userId}`);
       }
@@ -1383,6 +1386,7 @@ export class MonitorService {
       streamerRepo.update(streamer.id, {
         title: title || streamer.title,
         userId,
+        avatar: avatar || streamer.avatar,
         lastCheckedAt: nowIso(),
         lastError: '暂未检测到开播。系统每轮持续监控，直播开始后自动录制',
         status: 'offline',
@@ -1394,6 +1398,7 @@ export class MonitorService {
     streamerRepo.update(streamer.id, {
       title: title || streamer.title,
       userId,
+      avatar: avatar || streamer.avatar,
       lastCheckedAt: nowIso(),
       lastError: null,
       status: 'online',
