@@ -46,9 +46,8 @@ export function formatDateTime(ts?: number | null): string {
 /** 前端展示文案统一脱敏：内部实现名一律换为产品名，避免出现在任何报错信息里 */
 export function sanitizeMessage(text: string): string {
   return text
-    .replace(/Local Bot API Server/gi, 'Proxy Node')
-    .replace(/telegram-bot-api/gi, 'Proxy Node')
-    .replace(/Local Server Port/gi, 'Proxy Node Port')
+    .replace(/Local Bot API Server/gi, 'Local Server')
+    .replace(/telegram-bot-api/gi, 'Local Server')
     .replace(/rclone/gi, 'PikPak')
     .replace(/gramm[yY]/gi, 'Telegram')
     .replace(/config/gi, t('common.configuration'));

@@ -593,11 +593,11 @@ onUnmounted(() => {
     <div class="card stack" style="margin-top:12px">
       <div class="item-title">Telegram</div>
 
-      <!-- Proxy Node 状态管理 -->
+      <!-- Local Server 状态管理 -->
       <div class="bot-server-box">
         <div class="row space wrap">
           <div class="row" style="gap:8px">
-            <span class="muted">Proxy Node</span>
+            <span class="muted">Local Server</span>
             <StatusWordmark
               :label="botServerStatus ? botStatusText(botServerStatus.status) : t('postprocess.loading')"
               :tone="botServerStatus ? botServerStatus.status : 'stopped'"
@@ -652,7 +652,7 @@ onUnmounted(() => {
 
       <div class="grid-2">
         <div class="field">
-          <label class="label">Proxy Node Port</label>
+          <label class="label">Local Server Port</label>
           <input v-model.number="form.grammyLocalPort" class="input" :class="{ 'is-invalid': fieldErrors.grammyLocalPort }" type="number" min="1" max="65535" placeholder="13462" />
           <div v-if="fieldErrors.grammyLocalPort" class="field-error">{{ fieldErrors.grammyLocalPort }}</div>
         </div>
@@ -839,8 +839,9 @@ onUnmounted(() => {
       <div v-if="!jobs.length" class="empty">{{ t('postprocess.noJobs') }}</div>
       <div v-else class="list">
         <div v-for="j in jobs" :key="j.id" class="card" style="box-shadow:none">
-          <div class="row space wrap">
+          <div class="row space job-head-row">
             <div class="item-title" style="font-size:14px">{{ j.filename }}</div>
+            <StatusWordmark :label="statusLabel(j.status)" :tone="j.status" />
           </div>
           <div class="item-sub job-sub-row">
             <span class="job-sub-main">
@@ -851,7 +852,6 @@ onUnmounted(() => {
               <template v-if="j.size > 0"> · <span class="item-meta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.2 3.4 4.05 7.02c-.63.32-1.03.97-1.03 1.68v6.6c0 .71.4 1.36 1.03 1.68l7.15 3.62c.5.25 1.1.25 1.6 0l7.15-3.62c.63-.32 1.03-.97 1.03-1.68v-6.6c0-.71-.4-1.36-1.03-1.68L12.8 3.4a1.8 1.8 0 0 0-1.6 0z"/><path class="ico-top" d="M12 12.3 3.6 8.05l7.6-3.85c.5-.25 1.1-.25 1.6 0l7.6 3.85z"/><path class="ico-seam" d="M12 12.3v8.3"/></svg><span class="job-size-text">{{ formatBytes(j.size) }}</span></span></template>
               · {{ triggerLabel(j.trigger) }}
             </span>
-            <StatusWordmark :label="statusLabel(j.status)" :tone="j.status" />
           </div>
           <div class="job-meta-row">
             <div class="item-sub job-time">
@@ -1082,7 +1082,18 @@ onUnmounted(() => {
   flex: 1;
   min-width: 0;
 }
-/* 任务记录：状态字标与触发方式同一行，右对齐（触发方式保持行内原位） */
+/* 任务记录卡片：文件名与状态同一水平线，文件名左、状态右 */
+.job-head-row {
+  margin-bottom: 4px;
+}
+.job-head-row .item-title {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.job-head-row > .badge {
+  flex: none;
+}
 .job-sub-row {
   display: flex;
   justify-content: space-between;

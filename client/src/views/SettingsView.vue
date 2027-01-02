@@ -346,7 +346,7 @@ onUnmounted(() => {
       <div class="cookie-item">
         <div class="cookie-title">PandaLive</div>
         <div class="field">
-          <label class="label">{{ t('settings.pandaliveCookieHint') }}</label>
+          <label class="label">{{ t('settings.pandaliveCookie') }}</label>
           <textarea v-model="form.cookiePandalive" class="textarea" style="min-height:80px" :placeholder="t('settings.pandaliveCookiePlaceholder')" spellcheck="false" />
         </div>
         <div class="grid-2">

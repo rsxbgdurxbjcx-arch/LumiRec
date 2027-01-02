@@ -190,7 +190,7 @@ curl -fsSL https://raw.githubusercontent.com/rsxbgdurxbjcx-arch/LumiRec/main/scr
 1. 浏览器打开 `http://<服务器IP>:6565`，使用 `lumirec / admin` 登录。
 2. **设置** → 配置各平台 Cookie、轮询间隔、切片时长 / 大小、默认录制清晰度。
 3. **后处理** → 选择上传目标：
-   - **Telegram**：填写 Bot Token、Chat ID、API ID、API Hash，启动内置 Local Bot API Server（Proxy Node）。
+   - **Telegram**：填写 Bot Token、Chat ID、API ID、API Hash，启动内置 Local Server。
    - **PikPak**：填写网盘账号密码，系统自动生成并验证 rclone 配置。
 4. **主播** → 添加直播间 / 主页链接并选择清晰度；虎牙 / 斗鱼 / B 站可开启「录制弹幕」。
 
@@ -240,13 +240,13 @@ curl -fsSL https://raw.githubusercontent.com/rsxbgdurxbjcx-arch/LumiRec/main/scr
 
 ### Telegram（grammY）
 
-- 内置 Local Bot API Server（界面中称 Proxy Node），通过 `file://` 本地路径直读上传，不产生中转副本；支持 2GB / 4GB 大文件。
+- 内置 Local Bot API Server（界面中称 Local Server），通过 `file://` 本地路径直读上传，不产生中转副本；支持 2GB / 4GB 大文件。
 - 自动提取视频元数据与首帧封面；上传不做转码。
 - 自动生成标签 caption：`#主播名 #平台名`（如 `#sunaang #soop`）。
 - 模式：`move`（上传后删除本地文件及同名预览图 / 弹幕 XML）或 `copy`（保留本地）。
 - 最大并发上传（1-20，默认 1），保存后立即生效；429 FloodWait 自动重试，网络类失败自动延迟重试最多 3 次。
 
-**配置步骤**：在 my.telegram.org 获取 API ID / API Hash → 通过 @BotFather 创建 Bot 获取 Token → 将 Bot 加入群组 → 获取群组 Chat ID（普通群组如 `-123456789`，超级群组以 `-100` 开头）→ 在后处理页填写并启动 Proxy Node。
+**配置步骤**：在 my.telegram.org 获取 API ID / API Hash → 通过 @BotFather 创建 Bot 获取 Token → 将 Bot 加入群组 → 获取群组 Chat ID（普通群组如 `-123456789`，超级群组以 `-100` 开头）→ 在后处理页填写并启动 Local Server。
 
 ### PikPak（rclone）
 
